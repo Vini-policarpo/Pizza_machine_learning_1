@@ -1,0 +1,109 @@
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score
+import ipywidgets as widgets
+from IPython.display import display, clear_output
+
+print("Ambiente pronto para a pizzaria IA!")
+
+--------------------------------------------------------------
+
+# Ingredientes: [Queijo, Molho_Tomate, Manjericão, Calabresa]
+dados_pizzas = {
+    'Queijo':       [1, 1, 1, 1, 1, 0, 1],
+    'Manjericão':   [0, 1, 0, 1, 0, 0, 0],
+    'Calabresa':    [0, 0, 1, 0, 1, 1, 0],
+    'Sabor': [
+        'Mussarela', 'Margherita', 'Calabresa', 'Margherita', 
+        'Calabresa', 'Calabresa', 'Mussarela'
+    ]
+}
+
+df_pizzas = pd.DataFrame(dados_pizzas)
+df_pizzas
+
+--------------------------------------------------------------
+
+X = df_pizzas.drop('Sabor', axis=1)
+y = df_pizzas['Sabor']
+
+# Criando o modelo de Árvore de Decisão
+modelo_pizza = DecisionTreeClassifier()
+
+# Treinando a IA
+modelo_pizza.fit(X, y)
+
+print("IA treinada! Ela já sabe diferenciar os sabores.")
+
+--------------------------------------------------------------
+
+def identificar_pizza(queijo, manjericao, calabresa):
+    # Agora a função recebe apenas 3 argumentos
+    
+    # Criar a entrada para o modelo com as 3 colunas que ele conhece
+    minha_pizza = pd.DataFrame([[queijo, manjericao, calabresa]], 
+                               columns=['Queijo', 'Manjericão', 'Calabresa'])
+    
+    # Previsão
+    resultado = modelo_pizza.predict(minha_pizza)
+    
+    return f"O sabor desta pizza é: {resultado[0]}"
+
+# --- TESTE CORRIGIDO ---
+# Agora passamos apenas 3 valores: Queijo(1), Manjericão(1), Calabresa(0)
+print(identificar_pizza(1, 1, 0))
+
+--------------------------------------------------------------
+
+# Agora sem o segundo '0' que representava o molho
+# Ordem: Queijo(1), Manjericão(0), Calabresa(1)
+resultado_teste = identificar_pizza(1, 0, 1) 
+
+print(resultado_teste)
+
+--------------------------------------------------------------
+
+# Criando os botões de seleção (Checkboxes)
+ing_queijo = widgets.Checkbox(value=False, description='Queijo')
+ing_manjericao = widgets.Checkbox(value=False, description='Manjericão')
+ing_calabresa = widgets.Checkbox(value=False, description='Calabresa')
+
+# Botão para disparar a previsão
+botao_prever = widgets.Button(description="Qual é o Sabor?", button_style='success')
+
+# Área para mostrar o resultado
+saida = widgets.Output()
+
+def clicar_no_botao(b):
+    with saida:
+        clear_output() 
+        
+        # O modelo espera as colunas na mesma ordem que foi treinado:
+        # Queijo, Manjericão, Calabresa
+        dados_usuario = [[
+            int(ing_queijo.value),  
+            int(ing_manjericao.value), 
+            int(ing_calabresa.value)
+        ]]
+        
+        df_entrada = pd.DataFrame(dados_usuario, columns=['Queijo', 'Manjericão', 'Calabresa'])
+        
+        # Faz a previsão
+        sabor_predito = modelo_pizza.predict(df_entrada)
+        
+        print(f"🍕 A IA diz que é: {sabor_predito[0].upper()}")
+
+# Conecta o clique do botão à função
+botao_prever.on_click(clicar_no_botao)
+
+# Exibe tudo na tela
+layout = widgets.VBox([
+    widgets.Label("Selecione os ingredientes:"),
+    ing_queijo, ing_manjericao, ing_calabresa,
+    botao_prever,
+    saida
+])
+
+display(layout)
+
+--------------------------------------------------------------
